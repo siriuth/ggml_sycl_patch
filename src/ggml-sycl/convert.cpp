@@ -979,12 +979,19 @@ static void convert_unary_nc_sycl(const void * __restrict__ vx, dst_t * __restri
     GGML_ASSERT(queue);
     dpct::has_capability_or_fail(queue->get_device(), { sycl::aspect::fp16 });
 
+    //sycl::range<3> global_size(ne02 * ne03, ne01, ceil_div(ne00, SYCL_DEQUANTIZE_BLOCK_SIZE));
+
+    //// decrease global range when it exceeds the max int
+    //// TODO: Downsample logic is separated from the kernel, a rewrite is desirable
+    //int64_t        downsized_workgroup = downsample_sycl_global_range(global_size[0], SYCL_DEQUANTIZE_BLOCK_SIZE);
+    //sycl::range<3> workgroup_size(1, 1, downsized_workgroup);
     GGML_UNUSED(ne01);
     GGML_UNUSED(ne02);
     GGML_UNUSED(ne03);
     GGML_UNUSED(s01);
     GGML_UNUSED(s02);
     GGML_UNUSED(s03);
+    //sycl::range<3> global_size(ne02 * ne03, ne01, ceil_div(ne00, SYCL_DEQUANTIZE_BLOCK_SIZE));
     //GGML_SYCL_DEBUG("[SYCL] %s ne02_fdv(%u,%u,%u)\n", __func__, ne02_fdv[0], ne02_fdv[1], ne02_fdv[2]);
 
     const src_t * x = static_cast<const src_t *>(vx);
