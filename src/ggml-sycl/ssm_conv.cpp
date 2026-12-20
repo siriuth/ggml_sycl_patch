@@ -1,3 +1,5 @@
+// sycl: Replace deprecated functions/forms with SYCL 2020 alternative (#34373)
+
 #include "ssm_conv.hpp"
 #include "common.hpp"
 #include "element_wise.hpp"
@@ -164,7 +166,8 @@ static __dpct_inline__ void ssm_conv_tile(
         }
         tile[c * (TT + 1) + ti] = sumf;
     }
-    it.barrier(access::fence_space::local_space);
+    //it.barrier(access::fence_space::local_space);
+    sycl::group_barrier(it.get_group());
 
     const int cc = lid % TC;
     const int tj = lid / TC;

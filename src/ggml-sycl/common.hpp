@@ -10,6 +10,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 //
 
+// sycl: Replace deprecated functions/forms with SYCL 2020 alternative (#34373)
+
 #ifndef GGML_SYCL_COMMON_HPP
 #define GGML_SYCL_COMMON_HPP
 
@@ -504,6 +506,7 @@ struct ggml_sycl_graph {
     std::unique_ptr<sycl_ex::command_graph<sycl_ex::graph_state::executable>> exec_graph = nullptr;
     std::vector<node_properties> node_props;
     bool     warmup_complete = false;
+    int      stable_calls    = 0;   // consecutive calls with unchanged node properties, capped at GGML_SYCL_GRAPH_RECORD_THRESHOLD
     uint64_t uid             = 0;
     int64_t  last_used_time  = 0;
 
@@ -1200,7 +1203,8 @@ static T block_reduce(T val, T * shared_vals, int block_size_template) {
         if (lane_id == 0) {
             shared_vals[warp_id] = val;
         }
-        item_ct1.barrier(sycl::access::fence_space::local_space);
+        //item_ct1.barrier(sycl::access::fence_space::local_space);
+        sycl::group_barrier(item_ct1.get_group());
 
         size_t nreduce = nwarps / WARP_SIZE;
         float tmp = 0.f;

@@ -1,3 +1,7 @@
+// sycl: Replace deprecated functions/forms with SYCL 2020 alternative (#34373)
+// item_ct1.barrier(sycl::access::fence_space::local_space); パターンが置き換えられていない。
+// sycl::group_barrier(item_ct1.get_group()); で何カ所か置き換えた。
+
 #include "norm.hpp"
 
 #include "fusion.hpp"
@@ -65,8 +69,9 @@ static void norm_f32(const float* x, float* dst, const int ncols,
             //s_sum[item_ct1.get_sub_group().get_group_linear_id()] = mean_var;
             s_sum[sg_id] = mean_var;
         }
-        item_ct1.barrier(sycl::access::fence_space::local_space);
-        //item_ct1.group_barrier(sycl::access::fence_space::local_space);
+        ////item_ct1.group_barrier(sycl::access::fence_space::local_space);
+        //item_ct1.barrier(sycl::access::fence_space::local_space);
+        sycl::group_barrier(item_ct1.get_group());
         mean_var = 0.f;
         ////const int nthreads = item_ct1.get_local_range(2);
         ////const int nwarps = nthreads / WARP_SIZE;
@@ -140,7 +145,8 @@ static void group_norm_f32(const float* x, float* dst, const int64_t group_size,
         sycl::nd_item::barrier(sycl::access::fence_space::local_space) for
         better performance if there is no access to global memory.
         */
-        item_ct1.barrier();
+        //item_ct1.barrier();
+        sycl::group_barrier(item_ct1.get_group());
         tmp = 0.f;
         //for (size_t i = 0; i < nreduce; i += 1)
         //{
@@ -156,7 +162,8 @@ static void group_norm_f32(const float* x, float* dst, const int64_t group_size,
     float mean = tmp / count;
     if (block_size > WARP_SIZE) {
         // All subgroups must finish reading the mean before reusing the scratch space for variance.
-        item_ct1.barrier(sycl::access::fence_space::local_space);
+        //item_ct1.barrier(sycl::access::fence_space::local_space);
+        sycl::group_barrier(item_ct1.get_group());
     }
     tmp = 0.0f;
 
@@ -184,7 +191,8 @@ static void group_norm_f32(const float* x, float* dst, const int64_t group_size,
         sycl::nd_item::barrier(sycl::access::fence_space::local_space) for
         better performance if there is no access to global memory.
         */
-        item_ct1.barrier();
+        //item_ct1.barrier();
+        sycl::group_barrier(item_ct1.get_group());
         tmp = 0.f;
         //for (size_t i = 0; i < nreduce; i += 1)
         //{
@@ -286,7 +294,8 @@ static void rms_norm_f32(const float* x, float* dst, const int ncols,
             s_sum[sg_id] = tmp;
         }
 
-        item_ct1.barrier(sycl::access::fence_space::local_space);
+        //item_ct1.barrier(sycl::access::fence_space::local_space);
+        sycl::group_barrier(item_ct1.get_group());
         const size_t nreduce = ceil_div(nwarps, WARP_SIZE);
         tmp = 0.f;
         for (size_t i = 0; i < nreduce; i += 1)
@@ -1341,7 +1350,8 @@ static void add_rms_norm_mul_f32(const float *            a,
         if (sub_group.get_local_linear_id() == 0) {
             s_sum[sub_group.get_group_linear_id()] = tmp;
         }
-        item_ct1.barrier(sycl::access::fence_space::local_space);
+        //item_ct1.barrier(sycl::access::fence_space::local_space);
+        sycl::group_barrier(item_ct1.get_group());
         const size_t nreduce = ceil_div(nwarps, WARP_SIZE);
         tmp                  = 0.0f;
         for (size_t i = 0; i < nreduce; i += 1) {
@@ -1542,7 +1552,8 @@ void ggml_sycl_op_rms_norm_back(ggml_backend_sycl_context & ctx, ggml_tensor * d
                         l_xx[sg_id] = xx;
                         l_xg[sg_id] = xg;
                     }
-                    item_ct1.barrier(sycl::access::fence_space::local_space);
+                    //item_ct1.barrier(sycl::access::fence_space::local_space);
+                    sycl::group_barrier(item_ct1.get_group());
 
                     if (sg_id == 0) {
                         const unsigned wi_u = wi_in_sg;
